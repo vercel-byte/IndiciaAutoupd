@@ -315,7 +315,7 @@ void module::core::graphics::ui::c_ui::close_tab(int index)
 
 void module::core::graphics::ui::c_ui::initialize()
 {
-    add_tab("Untitled tab", "print(\"Orion ready\")");
+    add_tab("Untitled tab", "print(\"Indicia ready\")");
 }
 
 static void execute_script(const std::string& src)
@@ -941,7 +941,7 @@ void module::core::graphics::ui::c_ui::draw()
     PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 1.0f));
     PushStyleColor(ImGuiCol_Border, ImVec4(0.176f, 0.176f, 0.200f, 1.0f));
 
-    if (Begin("##orion_root", nullptr,
+    if (Begin("##indicia_root", nullptr,
               ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar))
     {
         ImDrawList* dl = GetWindowDrawList();
@@ -953,7 +953,7 @@ void module::core::graphics::ui::c_ui::draw()
             const float btn_sz = 26.0f * scale;
             const float btn_y = origin.y + (topbar_h - btn_sz) * 0.5f;
 
-            // Bold ORION wordmark (no decorative icon)
+            // Bold INDICIA wordmark (no decorative icon)
             ImFont* bold_font = GetIO().Fonts->Fonts.Size > 2 ? GetIO().Fonts->Fonts[2] : GetFont();
             const float brand_sz = bold_font->FontSize;
             dl->AddText(bold_font, brand_sz, ImVec2(origin.x + 14.0f * scale, origin.y + (topbar_h - brand_sz) * 0.5f),

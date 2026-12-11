@@ -34,7 +34,7 @@ void WriteTokenFile(const std::string& token)
     if (!GetEnvironmentVariableA("LOCALAPPDATA", appdata, MAX_PATH) || appdata[0] == '\0')
         return;
 
-    const std::string folder = std::string(appdata) + XORSTR("\\Orion");
+    const std::string folder = std::string(appdata) + XORSTR("\\Indicia");
     CreateDirectoryA(folder.c_str(), nullptr);
 
     const std::string path = folder + XORSTR("\\port.token");

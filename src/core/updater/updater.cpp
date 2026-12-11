@@ -327,7 +327,7 @@ void RunUpdateCheck()
             DownloadAndSwap(decPath, decompilerUrl, expectedDecSha);
     }
 
-    LOGF("Updater", "Updated Orion to %s; restart Roblox to apply", tagName.c_str());
+    LOGF("Updater", "Updated Indicia to %s; restart Roblox to apply", tagName.c_str());
     SetStatusMessage("Update " + tagName + " ready (restart)");
 }
 } // namespace

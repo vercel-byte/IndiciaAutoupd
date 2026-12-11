@@ -1853,7 +1853,7 @@ static int debug_info_wrapper(lua_State* L)
     else
     {
         const int nargs = top;
-        lua_rawgetfield(L, LUA_REGISTRYINDEX, ("__orion_orig_dbg_info"));
+        lua_rawgetfield(L, LUA_REGISTRYINDEX, ("__indicia_orig_dbg_info"));
         lua_insert(L, 1);
         lua_call(L, nargs, LUA_MULTRET);
         results = lua_gettop(L);
@@ -1971,7 +1971,7 @@ static int debug_traceback_wrapper(lua_State* L)
     else
     {
         const int nargs = lua_gettop(L);
-        lua_rawgetfield(L, LUA_REGISTRYINDEX, ("__orion_orig_dbg_traceback"));
+        lua_rawgetfield(L, LUA_REGISTRYINDEX, ("__indicia_orig_dbg_traceback"));
         lua_insert(L, 1);
         lua_call(L, nargs, LUA_MULTRET);
         results = lua_gettop(L);
@@ -2237,7 +2237,7 @@ static int error_hidden_wrapper(lua_State* L)
             // Compensate for this wrapper frame on the call stack when forwarding positive levels.
             lua_pushvalue(L, 1);
             lua_pushinteger(L, level + 1);
-            lua_rawgetfield(L, LUA_REGISTRYINDEX, ("__orion_orig_error"));
+            lua_rawgetfield(L, LUA_REGISTRYINDEX, ("__indicia_orig_error"));
             if (!lua_isfunction(L, -1) || clvalue(index2addr(L, -1))->c.f == error_hidden_wrapper)
             {
                 lua_pop(L, 2);
@@ -2250,7 +2250,7 @@ static int error_hidden_wrapper(lua_State* L)
         }
     }
 
-    lua_rawgetfield(L, LUA_REGISTRYINDEX, ("__orion_orig_error"));
+    lua_rawgetfield(L, LUA_REGISTRYINDEX, ("__indicia_orig_error"));
     if (!lua_isfunction(L, -1) || clvalue(index2addr(L, -1))->c.f == error_hidden_wrapper)
     {
         lua_pop(L, 1);
@@ -2283,7 +2283,7 @@ inline void ensure_error_hook(lua_State* L)
         return;
     }
 
-    lua_rawgetfield(L, LUA_REGISTRYINDEX, ("__orion_orig_error"));
+    lua_rawgetfield(L, LUA_REGISTRYINDEX, ("__indicia_orig_error"));
     if (lua_isfunction(L, -1))
     {
         lua_pop(L, 2); // existing orig + fetched err
@@ -2291,7 +2291,7 @@ inline void ensure_error_hook(lua_State* L)
     else
     {
         lua_pop(L, 1);
-        lua_rawsetfield(L, LUA_REGISTRYINDEX, ("__orion_orig_error"));
+        lua_rawsetfield(L, LUA_REGISTRYINDEX, ("__indicia_orig_error"));
     }
     lua_pushcclosurek(L, error_hidden_wrapper, ("error"), 0, nullptr);
     lua_setglobal(L, "error");

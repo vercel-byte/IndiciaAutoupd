@@ -64,7 +64,7 @@ LogFileState MakeState()
                                    FILE_ATTRIBUTE_NORMAL, nullptr);
     }
 
-    // Fallback for manual-mapped DLLs or read-only directories: %LOCALAPPDATA%\Orion\Logs.log
+    // Fallback for manual-mapped DLLs or read-only directories: %LOCALAPPDATA%\Indicia\Logs.log
     if (state.handle == INVALID_HANDLE_VALUE)
     {
         char localAppData[MAX_PATH]{};
@@ -72,7 +72,7 @@ LogFileState MakeState()
         if (len > 0 && len < MAX_PATH - 32)
         {
             char dirPath[MAX_PATH]{};
-            snprintf(dirPath, MAX_PATH, "%s\\Orion", localAppData);
+            snprintf(dirPath, MAX_PATH, "%s\\Indicia", localAppData);
             CreateDirectoryA(dirPath, nullptr);
             snprintf(state.path, MAX_PATH, "%s\\Logs.log", dirPath);
             snprintf(state.prevPath, MAX_PATH, "%s\\Logs.prev.log", dirPath);

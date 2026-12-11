@@ -173,13 +173,13 @@ LONG WINAPI Handler(EXCEPTION_POINTERS* ep)
     wchar_t folder[MAX_PATH]{};
     wchar_t path[MAX_PATH]{};
 
-    if (!ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\Orion\\Crashlogs", folder, MAX_PATH))
+    if (!ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\Indicia\\Crashlogs", folder, MAX_PATH))
     {
         return EXCEPTION_CONTINUE_SEARCH;
     }
 
     wchar_t base[MAX_PATH]{};
-    if (ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\Orion", base, MAX_PATH))
+    if (ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\Indicia", base, MAX_PATH))
     {
         CreateDirectoryW(base, nullptr);
     }
@@ -197,7 +197,7 @@ LONG WINAPI Handler(EXCEPTION_POINTERS* ep)
 
     fprintf(file,
             "========================================\n"
-            "Orion Crash Log\n"
+            "Indicia Crash Log\n"
             "========================================\n\n"
             "time: %04u-%02u-%02u %02u:%02u:%02u\n"
             "pid:  %lu\n"
@@ -256,10 +256,10 @@ LONG WINAPI ContinueHandler(EXCEPTION_POINTERS* ep)
 
     wchar_t folder[MAX_PATH]{};
     wchar_t path[MAX_PATH]{};
-    if (ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\Orion\\Crashlogs", folder, MAX_PATH))
+    if (ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\Indicia\\Crashlogs", folder, MAX_PATH))
     {
         wchar_t base[MAX_PATH]{};
-        if (ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\Orion", base, MAX_PATH))
+        if (ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\Indicia", base, MAX_PATH))
             CreateDirectoryW(base, nullptr);
         CreateDirectoryW(folder, nullptr);
         swprintf_s(path, L"%s\\Crashlog_%lu.txt", folder, GetCurrentProcessId());
@@ -270,7 +270,7 @@ LONG WINAPI ContinueHandler(EXCEPTION_POINTERS* ep)
             GetLocalTime(&time);
             fprintf(file,
                     "========================================\n"
-                    "Orion Crash Log (VCH)\n"
+                    "Indicia Crash Log (VCH)\n"
                     "========================================\n\n"
                     "time: %04u-%02u-%02u %02u:%02u:%02u\n"
                     "pid:  %lu\n"
@@ -321,10 +321,10 @@ LONG WINAPI VehLogger(EXCEPTION_POINTERS* ep)
     EnterCriticalSection(&vehLock);
     static wchar_t folder[MAX_PATH]{};
     static wchar_t path[MAX_PATH]{};
-    if (ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\Orion\\Crashlogs", folder, MAX_PATH))
+    if (ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\Indicia\\Crashlogs", folder, MAX_PATH))
     {
         static wchar_t base[MAX_PATH]{};
-        if (ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\Orion", base, MAX_PATH))
+        if (ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\Indicia", base, MAX_PATH))
             CreateDirectoryW(base, nullptr);
         CreateDirectoryW(folder, nullptr);
         swprintf_s(path, L"%s\\Veh_%lu.log", folder, GetCurrentProcessId());
@@ -349,10 +349,10 @@ void WriteCrashNote(const char* reason)
 {
     wchar_t folder[MAX_PATH]{};
     wchar_t path[MAX_PATH]{};
-    if (!ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\Orion\\Crashlogs", folder, MAX_PATH))
+    if (!ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\Indicia\\Crashlogs", folder, MAX_PATH))
         return;
     wchar_t base[MAX_PATH]{};
-    if (ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\Orion", base, MAX_PATH))
+    if (ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\Indicia", base, MAX_PATH))
         CreateDirectoryW(base, nullptr);
     CreateDirectoryW(folder, nullptr);
     swprintf_s(path, L"%s\\Veh_%lu.log", folder, GetCurrentProcessId());

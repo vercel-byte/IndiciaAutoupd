@@ -748,9 +748,6 @@ void Reset()
         Shared::ExecutorClosures.clear();
     }
     Raknet::ResetHook(false);
-
-    // ImGui belongs to the render thread; this runs on the game thread.
-    module::core::graphics::ui::c_ui::queue_toast("TPHandler", "Cleanup done");
 }
 
 static int RunArmedTeleportScripts(lua_State*)
@@ -791,7 +788,7 @@ static void DispatchTeleportQueue()
 
     if (Shared::ExploitThread)
     {
-        std::string dispatchGlobal = XORSTR("__orion_dispatch_tp");
+        std::string dispatchGlobal = XORSTR("__indicia_dispatch_tp");
         lua_pushcclosure(Shared::ExploitThread, RunArmedTeleportScripts, dispatchGlobal.c_str(), 0);
         lua_setglobal(Shared::ExploitThread, dispatchGlobal.c_str());
     }
@@ -803,7 +800,7 @@ static void DispatchTeleportQueue()
                "local t0 = os.clock()\n"
                "while not p.LocalPlayer and (os.clock() - t0) < 10 do task.wait() end\n"
                "task.wait(0.25)\n"
-               "if __orion_dispatch_tp then __orion_dispatch_tp() end"));
+               "if __indicia_dispatch_tp then __indicia_dispatch_tp() end"));
 }
 
 static bool InitializeGameImpl()

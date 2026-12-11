@@ -710,10 +710,10 @@ void EnvironmentAPI::initalizeEnvironment(lua_State* L)
     lua_setglobal(L, ("_G"));
     lua_newtable(L);
     lua_setglobal(L, ("shared"));
-    lua_pushcclosure(L, SetSharedGlobal, ("__orion_set_shared"), 0);
-    lua_setglobal(L, ("__orion_set_shared"));
-    lua_pushcclosure(L, SetRequireBypass, ("__orion_require_bypass"), 0);
-    lua_setglobal(L, ("__orion_require_bypass"));
+    lua_pushcclosure(L, SetSharedGlobal, ("__indicia_set_shared"), 0);
+    lua_setglobal(L, ("__indicia_set_shared"));
+    lua_pushcclosure(L, SetRequireBypass, ("__indicia_require_bypass"), 0);
+    lua_setglobal(L, ("__indicia_require_bypass"));
 
     // Signal library (Lua bootstrap)
     std::string signal = R"LUA(local Signal = {}
@@ -948,7 +948,7 @@ end
     std::string bannerScript = R"LUA(
 pcall(function()
     local out = (typeof(print) == "function") and print or warn
-    pcall(out, "Module are working")
+    pcall(out, "indicia")
 end)
 )LUA";
 
