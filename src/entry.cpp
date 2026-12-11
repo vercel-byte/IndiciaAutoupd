@@ -6,6 +6,7 @@
 #include "core/module_info.hpp"
 #include "core/scheduler/scheduler.hpp"
 #include "core/updater/updater.hpp"
+#include "core/vmp.hpp"
 #include "handler/tp_handler.hpp"
 #include "renderer/anti_afk.hpp"
 #include "renderer/graphics.hpp"
@@ -38,6 +39,7 @@ void raknetwatcher()
 
 void MainThread(HMODULE hModule)
 {
+    VMP_BEGIN_ULTRA("indicia_main"); // virtualized when the VMProtect packer runs; no-op otherwise
 #ifdef _DEBUG
     LogFile::Init();
     LOGF("Module", "Execution diagnostics build started; pid=%lu", GetCurrentProcessId());
@@ -68,6 +70,7 @@ void MainThread(HMODULE hModule)
 
     // Disabled at startup to test whether RakPeer vtable hook / busy-wait triggers Error 268.
     // std::thread(raknetwatcher).detach();
+    VMP_END();
 }
 
 BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserved)
