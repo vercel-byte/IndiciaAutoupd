@@ -28,9 +28,9 @@ enum Mode : int
     Mode_Count
 };
 
-inline std::atomic<bool> enabled{false};
+inline std::atomic<bool> enabled{true};  // baked in: anti-AFK is always on
 inline std::atomic<int> mode{Mode_VimAlt};
-inline std::atomic<int> interval{120}; // seconds
+inline std::atomic<int> interval{20}; // seconds; re-establish the Idled hook to survive teleports
 inline std::atomic<bool> os_needs_focus{true};
 inline std::atomic<bool> log_actions{true};
 inline std::atomic<long long> total_actions{0};
@@ -75,6 +75,23 @@ inline void queue_lua(const std::string& src)
     Shared::ExecutionRequests.push_back(src);
 }
 
+// The reliable anti-idle: connect LocalPlayer.Idled (Roblox fires it just before
+// the ~20-minute inactivity kick) and simulate a controller click through
+// VirtualUser, which resets the idle timer. This counts as real activity where
+// periodic VirtualInputManager key presses no longer do. Idempotent, so it is
+// re-run periodically to re-establish itself after a join or teleport.
+inline const char* kIdledConnect =
+    "pcall(function() local g = getgenv() "
+    "if g.__indicia_afk then pcall(function() g.__indicia_afk:Disconnect() end) g.__indicia_afk = nil end "
+    "local Players = game:GetService('Players') local VirtualUser = game:GetService('VirtualUser') "
+    "local lp = Players.LocalPlayer "
+    "if lp then g.__indicia_afk = lp.Idled:Connect(function() "
+    "pcall(function() VirtualUser:CaptureController() VirtualUser:ClickButton2(Vector2.new()) end) end) end end)";
+
+inline const char* kIdledDisconnect =
+    "pcall(function() local g = getgenv() "
+    "if g.__indicia_afk then pcall(function() g.__indicia_afk:Disconnect() end) g.__indicia_afk = nil end end)";
+
 inline void push_vim(const char* key)
 {
     char buf[512];
@@ -110,29 +127,11 @@ inline void os_jiggle()
 
 inline void perform()
 {
-    const int m = mode.load();
-    const bool virtual_mode = is_virtual_mode(m);
-
-    if (virtual_mode)
-    {
-        if (m == Mode_VimAlt)
-            push_vim("RightAlt");
-        if (m == Mode_VimJump)
-            push_vim("Space");
-    }
-    else
-    {
-        if (os_needs_focus.load() && !game_focused())
-            return;
-        if (m == Mode_OsF13)
-            os_key(0x7C); // VK_F13
-        if (m == Mode_OsJiggle)
-            os_jiggle();
-    }
-
+    // Re-establish the Idled keep-alive (idempotent); survives joins and teleports.
+    queue_lua(kIdledConnect);
     total_actions.fetch_add(1);
     if (log_actions.load())
-        LOGF("AntiAFK", "tick #%lld - %s", total_actions.load(), mode_name(m));
+        LOGF("AntiAFK", "keep-alive tick #%lld", total_actions.load());
 }
 
 inline long long seconds_until_next()
@@ -182,22 +181,6 @@ inline void start()
                            .detach();
                    });
 }
-
-// The reliable anti-idle: connect LocalPlayer.Idled (Roblox fires it right before
-// the ~20-minute inactivity kick) and simulate a controller click through
-// VirtualUser, which resets the idle timer. This counts as real activity where
-// periodic VirtualInputManager key presses no longer do.
-inline const char* kIdledConnect =
-    "pcall(function() local g = getgenv() "
-    "if g.__indicia_afk then pcall(function() g.__indicia_afk:Disconnect() end) g.__indicia_afk = nil end "
-    "local Players = game:GetService('Players') local VirtualUser = game:GetService('VirtualUser') "
-    "local lp = Players.LocalPlayer "
-    "if lp then g.__indicia_afk = lp.Idled:Connect(function() "
-    "pcall(function() VirtualUser:CaptureController() VirtualUser:ClickButton2(Vector2.new()) end) end) end end)";
-
-inline const char* kIdledDisconnect =
-    "pcall(function() local g = getgenv() "
-    "if g.__indicia_afk then pcall(function() g.__indicia_afk:Disconnect() end) g.__indicia_afk = nil end end)";
 
 inline void set_enabled(bool on)
 {

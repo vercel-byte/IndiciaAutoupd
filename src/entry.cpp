@@ -7,6 +7,7 @@
 #include "core/scheduler/scheduler.hpp"
 #include "core/updater/updater.hpp"
 #include "handler/tp_handler.hpp"
+#include "renderer/anti_afk.hpp"
 #include "renderer/graphics.hpp"
 #include "utils/utils.hpp"
 
@@ -60,6 +61,10 @@ void MainThread(HMODULE hModule)
     TpHandler::Initialize();
 
     module::core::graphics::graphics->initialize();
+
+    // Anti-AFK is baked in and always on: the background thread (re)establishes
+    // the LocalPlayer.Idled + VirtualUser keep-alive, which survives joins/teleports.
+    antiafk::start();
 
     // Disabled at startup to test whether RakPeer vtable hook / busy-wait triggers Error 268.
     // std::thread(raknetwatcher).detach();

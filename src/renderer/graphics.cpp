@@ -498,20 +498,6 @@ HRESULT WINAPI module::core::graphics::c_graphics::hk_present(IDXGISwapChain* sw
         }
     }
 
-    // Keep our WndProc at the head of the chain. Roblox / anti-tamper can restore
-    // its own window procedure, which drops ImGui out of input capture: the panel
-    // then still shows hover (the backend polls the cursor) but clicks, drags and
-    // keystrokes fall straight through to the game. Re-assert the hook every frame.
-    if (graphics->window_handle)
-    {
-        WNDPROC current = reinterpret_cast<WNDPROC>(GetWindowLongPtrW(graphics->window_handle, GWLP_WNDPROC));
-        if (current && current != &hk_wndproc)
-        {
-            graphics->org_window_proc = current;
-            SetWindowLongPtrW(graphics->window_handle, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&hk_wndproc));
-        }
-    }
-
     ImGui_ImplDX11_NewFrame();
     ImGui_ImplWin32_NewFrame();
     ImGui::NewFrame();
@@ -522,20 +508,9 @@ HRESULT WINAPI module::core::graphics::c_graphics::hk_present(IDXGISwapChain* sw
 
     DrawingImmediate::RenderOverlay();
 
-    if (show_ui)
-        ui::c_ui::draw();
-
-    // Sync focus transitions even when show_ui is toggled from inside ui.cpp (e.g. close/hide button).
-    static bool last_show_ui = false;
-    if (show_ui != last_show_ui && graphics->org_window_proc && graphics->window_handle)
-    {
-        last_show_ui = show_ui;
-        if (show_ui)
-            CallWindowProc(graphics->org_window_proc, graphics->window_handle, WM_KILLFOCUS, 0, 0);
-        else
-            CallWindowProc(graphics->org_window_proc, graphics->window_handle, WM_SETFOCUS, 0, 0);
-    }
-
+    // The in-game executor panel is intentionally not drawn — Indicia is driven
+    // entirely from the external app. Script drawings (Drawing.new) and toast
+    // notifications above still render. ui.cpp stays in the tree for easy revival.
     ImGui::RenderNotifications();
 
     ImGui::Render();
@@ -586,19 +561,8 @@ void release_held_game_inputs(HWND hwnd, WNDPROC org_proc)
 
 LRESULT CALLBACK module::core::graphics::c_graphics::hk_wndproc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
-    if (msg == WM_KEYDOWN)
-    {
-        if (wparam == VK_INSERT || wparam == VK_END || wparam == VK_F2)
-        {
-            show_ui = !show_ui;
-            if (show_ui)
-                release_held_game_inputs(hwnd, graphics->org_window_proc);
-            else if (graphics->org_window_proc)
-                CallWindowProc(graphics->org_window_proc, hwnd, WM_SETFOCUS, 0, 0);
-            return true;
-        }
-    }
-
+    // The in-game executor panel is removed: no toggle key, and show_ui stays
+    // false so input is never captured and the panel is never drawn.
     if (msg == WM_DPICHANGED)
     {
         dpi_scale = LOWORD(wparam) / 96.0f;
