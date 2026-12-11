@@ -49,10 +49,14 @@ inline std::atomic<bool> kAntiDebugBlock{false}; // treat a detected debugger as
 inline std::atomic<bool> g_session_ok{false};
 inline std::atomic<bool> g_debugger_seen{false};
 
-// ---- baked server public key (REPLACE) -------------------------------------
-// ECDSA P-256 public key as raw X(32) || Y(32). Placeholder zeros: verification
-// always fails until the real key is baked, which is why kEnforce stays false.
-inline constexpr unsigned char kPubKey[64] = {0};
+// ---- baked server public key -----------------------------------------------
+// ECDSA P-256 public key as raw X(32) || Y(32). The matching private key lives
+// only as a Supabase secret (INDICIA_SIGN_JWK) used by the issue-token function.
+inline constexpr unsigned char kPubKey[64] = {
+    0x18, 0x83, 0x23, 0x67, 0x6c, 0x82, 0x37, 0x15, 0x00, 0x5f, 0x5a, 0xb8, 0xef, 0x1b, 0xce, 0x64,
+    0x12, 0x40, 0x35, 0x0f, 0xd4, 0x4f, 0x04, 0x9e, 0x18, 0x25, 0x65, 0x5f, 0x50, 0xf2, 0x6e, 0x7f,
+    0x11, 0x5d, 0xa3, 0xb0, 0xe4, 0x04, 0x12, 0x31, 0x72, 0x61, 0x7c, 0x1a, 0x49, 0x27, 0x32, 0x1d,
+    0xe2, 0x89, 0xd9, 0xb9, 0x17, 0xae, 0xc3, 0xc1, 0xd5, 0x1d, 0xe5, 0x98, 0xf8, 0x41, 0x0d, 0x43};
 
 // ---- primitives ------------------------------------------------------------
 inline std::array<uint8_t, 32> sha256(const void* data, size_t len)
