@@ -266,27 +266,28 @@ void apply_oled_lua_palette(TextEditor& editor)
     editor.SetTabSize(4);
 
     TextEditor::Palette pal = TextEditor::GetDarkPalette();
-    pal[static_cast<int>(TextEditor::PaletteIndex::Default)] = IM_COL32(242, 244, 248, 255);     // #f2f4f8
-    pal[static_cast<int>(TextEditor::PaletteIndex::Keyword)] = IM_COL32(255, 123, 114, 255);     // #ff7b72
-    pal[static_cast<int>(TextEditor::PaletteIndex::Number)] = IM_COL32(227, 179, 65, 255);       // #e3b341
-    pal[static_cast<int>(TextEditor::PaletteIndex::String)] = IM_COL32(121, 192, 255, 255);      // #79c0ff
-    pal[static_cast<int>(TextEditor::PaletteIndex::CharLiteral)] = IM_COL32(121, 192, 255, 255); // #79c0ff
-    pal[static_cast<int>(TextEditor::PaletteIndex::Punctuation)] = IM_COL32(139, 148, 158, 255); // #8b949e
-    pal[static_cast<int>(TextEditor::PaletteIndex::Preprocessor)] = IM_COL32(210, 168, 255, 255);
-    pal[static_cast<int>(TextEditor::PaletteIndex::Identifier)] = IM_COL32(242, 244, 248, 255);
-    pal[static_cast<int>(TextEditor::PaletteIndex::KnownIdentifier)] = IM_COL32(210, 168, 255, 255); // #d2a8ff
-    pal[static_cast<int>(TextEditor::PaletteIndex::PreprocIdentifier)] = IM_COL32(210, 168, 255, 255);
-    pal[static_cast<int>(TextEditor::PaletteIndex::Comment)] = IM_COL32(90, 96, 107, 255);          // #5a606b
-    pal[static_cast<int>(TextEditor::PaletteIndex::MultiLineComment)] = IM_COL32(90, 96, 107, 255); // #5a606b
-    pal[static_cast<int>(TextEditor::PaletteIndex::Background)] = IM_COL32(0, 0, 0, 255);           // #000000
-    pal[static_cast<int>(TextEditor::PaletteIndex::Cursor)] = IM_COL32(242, 244, 248, 255);
-    pal[static_cast<int>(TextEditor::PaletteIndex::Selection)] = IM_COL32(88, 166, 255, 64);
+    // Matches the external WebView2 editor's Monaco "Dark" theme.
+    pal[static_cast<int>(TextEditor::PaletteIndex::Default)] = IM_COL32(212, 212, 212, 255);     // #d4d4d4
+    pal[static_cast<int>(TextEditor::PaletteIndex::Keyword)] = IM_COL32(125, 207, 207, 255);     // #7dcfcf
+    pal[static_cast<int>(TextEditor::PaletteIndex::Number)] = IM_COL32(208, 177, 125, 255);      // #d0b17d
+    pal[static_cast<int>(TextEditor::PaletteIndex::String)] = IM_COL32(168, 189, 154, 255);      // #a8bd9a
+    pal[static_cast<int>(TextEditor::PaletteIndex::CharLiteral)] = IM_COL32(168, 189, 154, 255); // #a8bd9a
+    pal[static_cast<int>(TextEditor::PaletteIndex::Punctuation)] = IM_COL32(153, 153, 153, 255); // #999999
+    pal[static_cast<int>(TextEditor::PaletteIndex::Preprocessor)] = IM_COL32(208, 177, 125, 255);// #d0b17d
+    pal[static_cast<int>(TextEditor::PaletteIndex::Identifier)] = IM_COL32(212, 212, 212, 255);  // #d4d4d4
+    pal[static_cast<int>(TextEditor::PaletteIndex::KnownIdentifier)] = IM_COL32(185, 198, 213, 255); // #b9c6d5
+    pal[static_cast<int>(TextEditor::PaletteIndex::PreprocIdentifier)] = IM_COL32(185, 198, 213, 255);
+    pal[static_cast<int>(TextEditor::PaletteIndex::Comment)] = IM_COL32(110, 110, 110, 255);         // #6e6e6e
+    pal[static_cast<int>(TextEditor::PaletteIndex::MultiLineComment)] = IM_COL32(110, 110, 110, 255);// #6e6e6e
+    pal[static_cast<int>(TextEditor::PaletteIndex::Background)] = IM_COL32(18, 18, 18, 255);         // #121212
+    pal[static_cast<int>(TextEditor::PaletteIndex::Cursor)] = IM_COL32(212, 212, 212, 255);          // #d4d4d4
+    pal[static_cast<int>(TextEditor::PaletteIndex::Selection)] = IM_COL32(30, 42, 58, 160);          // #1e2a3a
     pal[static_cast<int>(TextEditor::PaletteIndex::ErrorMarker)] = IM_COL32(248, 81, 73, 180);
     pal[static_cast<int>(TextEditor::PaletteIndex::Breakpoint)] = IM_COL32(248, 81, 73, 128);
-    pal[static_cast<int>(TextEditor::PaletteIndex::LineNumber)] = IM_COL32(90, 96, 107, 255); // #5a606b
-    pal[static_cast<int>(TextEditor::PaletteIndex::CurrentLineFill)] = IM_COL32(17, 18, 20, 255);
-    pal[static_cast<int>(TextEditor::PaletteIndex::CurrentLineFillInactive)] = IM_COL32(10, 10, 12, 255);
-    pal[static_cast<int>(TextEditor::PaletteIndex::CurrentLineEdge)] = IM_COL32(30, 30, 34, 255);
+    pal[static_cast<int>(TextEditor::PaletteIndex::LineNumber)] = IM_COL32(58, 58, 58, 255);         // #3a3a3a
+    pal[static_cast<int>(TextEditor::PaletteIndex::CurrentLineFill)] = IM_COL32(25, 25, 25, 255);    // #191919
+    pal[static_cast<int>(TextEditor::PaletteIndex::CurrentLineFillInactive)] = IM_COL32(20, 20, 20, 255); // #141414
+    pal[static_cast<int>(TextEditor::PaletteIndex::CurrentLineEdge)] = IM_COL32(25, 25, 25, 255);    // #191919
     editor.SetPalette(pal);
 }
 } // namespace
@@ -535,20 +536,21 @@ void module::core::graphics::ui::c_ui::draw_lua_ui()
 
 namespace
 {
-constexpr ImU32 kBgBlack = IM_COL32(0, 0, 0, 255);
-constexpr ImU32 kBgSurface = IM_COL32(8, 8, 10, 255);
-constexpr ImU32 kBgActive = IM_COL32(20, 20, 23, 255);
-constexpr ImU32 kBgHover = IM_COL32(27, 27, 31, 255);
-constexpr ImU32 kBgPrimary = IM_COL32(18, 18, 22, 255);
-constexpr ImU32 kBgPrimaryHover = IM_COL32(28, 28, 34, 255);
-constexpr ImU32 kBorder = IM_COL32(30, 30, 34, 255);
-constexpr ImU32 kBorderStrong = IM_COL32(45, 45, 51, 255);
-constexpr ImU32 kTextPrimary = IM_COL32(242, 244, 248, 255);
-constexpr ImU32 kTextSecondary = IM_COL32(160, 166, 176, 255);
-constexpr ImU32 kTextMuted = IM_COL32(90, 96, 107, 255);
-constexpr ImU32 kBlue = IM_COL32(88, 166, 255, 255);
-constexpr ImU32 kGreen = IM_COL32(63, 185, 80, 255);
-constexpr ImU32 kRed = IM_COL32(248, 81, 73, 255);
+// Matched to the external WebView2 UI's CSS palette (flat monochrome #141414).
+constexpr ImU32 kBgBlack = IM_COL32(20, 20, 20, 255);        // --bg #141414
+constexpr ImU32 kBgSurface = IM_COL32(30, 30, 30, 255);      // --tab-active #1e1e1e
+constexpr ImU32 kBgActive = IM_COL32(46, 46, 46, 255);       // pressed ghost overlay
+constexpr ImU32 kBgHover = IM_COL32(38, 38, 38, 255);        // hover ghost overlay
+constexpr ImU32 kBgPrimary = IM_COL32(33, 33, 33, 255);      // Execute fill (white .075 on #141414)
+constexpr ImU32 kBgPrimaryHover = IM_COL32(43, 43, 43, 255); // Execute hover (white .13)
+constexpr ImU32 kBorder = IM_COL32(30, 30, 30, 255);         // --line #1e1e1e
+constexpr ImU32 kBorderStrong = IM_COL32(42, 42, 42, 255);   // --line2 #282828 / shell edge
+constexpr ImU32 kTextPrimary = IM_COL32(244, 244, 244, 255); // --bright #f4f4f4
+constexpr ImU32 kTextSecondary = IM_COL32(176, 176, 176, 255); // body ~#b0b0b0
+constexpr ImU32 kTextMuted = IM_COL32(112, 112, 112, 255);   // --muted #707070
+constexpr ImU32 kBlue = IM_COL32(222, 222, 222, 255);        // --accent #dedede (monochrome)
+constexpr ImU32 kGreen = IM_COL32(111, 207, 142, 255);       // #6fcf8e
+constexpr ImU32 kRed = IM_COL32(224, 138, 134, 255);         // #e08a86
 
 struct pending_file_open_t
 {
@@ -688,11 +690,10 @@ bool atlas_square_btn(const char* id, int icon, float size, bool active, const c
     if (active)
         dl->AddRect(p, ImVec2(p.x + size, p.y + size), kBorderStrong, 4.0f);
 
-    const ImU32 tint = (active || hovered) ? IM_COL32(250, 252, 255, 255) : IM_COL32(185, 192, 204, 255);
+    const ImU32 tint = (active || hovered) ? IM_COL32(244, 244, 244, 255) : IM_COL32(176, 176, 176, 255);
     draw_atlas_icon(icon, ImVec2(p.x + size * 0.5f, p.y + size * 0.5f), size * 0.72f, tint);
 
-    if (hovered && tooltip && tooltip[0] != '\0')
-        ImGui::SetTooltip("%s", tooltip);
+    (void)tooltip; // hover tooltips intentionally disabled
     return clicked;
 }
 
@@ -822,8 +823,7 @@ bool icon_square_btn(const char* id, vec_icon icon, float size, bool active, con
     ImU32 tint = forced_tint ? forced_tint : ((active || hovered) ? kTextPrimary : kTextSecondary);
     draw_vec_icon(dl, icon, ImVec2(p.x + size * 0.5f, p.y + size * 0.5f), size * 0.48f, tint);
 
-    if (hovered && tooltip && tooltip[0] != '\0')
-        ImGui::SetTooltip("%s", tooltip);
+    (void)tooltip; // hover tooltips intentionally disabled
     return clicked;
 }
 
@@ -938,8 +938,8 @@ void module::core::graphics::ui::c_ui::draw()
     }
 
     PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-    PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 1.0f));
-    PushStyleColor(ImGuiCol_Border, ImVec4(0.176f, 0.176f, 0.200f, 1.0f));
+    PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0784f, 0.0784f, 0.0784f, 1.0f)); // --bg #141414
+    PushStyleColor(ImGuiCol_Border, ImVec4(0.165f, 0.165f, 0.165f, 1.0f));      // shell edge #2a2a2a
 
     if (Begin("##indicia_root", nullptr,
               ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar))
@@ -953,15 +953,31 @@ void module::core::graphics::ui::c_ui::draw()
             const float btn_sz = 26.0f * scale;
             const float btn_y = origin.y + (topbar_h - btn_sz) * 0.5f;
 
-            // Bold INDICIA wordmark (no decorative icon)
-            ImFont* bold_font = GetIO().Fonts->Fonts.Size > 2 ? GetIO().Fonts->Fonts[2] : GetFont();
+            // Logo mark, then the INDICIA wordmark in the regular (non-bold) weight.
+            float brand_x = origin.x + 14.0f * scale;
+            void* logo_tex = module::core::graphics::c_graphics::get_logo_texture();
+            if (logo_tex)
+            {
+                const float ls = 22.0f * scale;
+                const float ly = origin.y + (topbar_h - ls) * 0.5f;
+                dl->AddImage(reinterpret_cast<ImTextureID>(logo_tex), ImVec2(brand_x, ly), ImVec2(brand_x + ls, ly + ls));
+                brand_x += ls + 9.0f * scale;
+            }
+            else
+            {
+                const float lr = 10.0f * scale;
+                draw_lua_logo(dl, ImVec2(brand_x + lr, origin.y + topbar_h * 0.5f), lr, kTextPrimary);
+                brand_x += lr * 2.0f + 9.0f * scale;
+            }
+
+            ImFont* bold_font = GetIO().Fonts->Fonts.Size > 0 ? GetIO().Fonts->Fonts[0] : GetFont();
             const float brand_sz = bold_font->FontSize;
-            dl->AddText(bold_font, brand_sz, ImVec2(origin.x + 14.0f * scale, origin.y + (topbar_h - brand_sz) * 0.5f),
-                        kTextPrimary, ModuleInfo::BrandTitle);
+            dl->AddText(bold_font, brand_sz, ImVec2(brand_x, origin.y + (topbar_h - brand_sz) * 0.5f), kTextPrimary,
+                        ModuleInfo::BrandTitle);
 
             const float brand_w = bold_font->CalcTextSizeA(brand_sz, FLT_MAX, 0.0f, ModuleInfo::BrandTitle).x;
             const float ver_sz = GetFontSize() * 0.85f;
-            const float ver_x = origin.x + 20.0f * scale + brand_w;
+            const float ver_x = brand_x + 6.0f * scale + brand_w;
             dl->AddText(GetFont(), ver_sz, ImVec2(ver_x, origin.y + (topbar_h - ver_sz) * 0.5f),
                         kTextSecondary, ModuleInfo::VersionLabel);
 
@@ -1185,7 +1201,7 @@ void module::core::graphics::ui::c_ui::draw()
                 SetCursorScreenPos(ImVec2(m_org.x + bar_pad, ctrl_y));
                 SetNextItemWidth(
                     ImMax(120.0f * scale, ImMin(220.0f * scale, right_start_x - (m_org.x + bar_pad) - gap)));
-                InputTextWithHint("##log_filter", "Filter output...", log_filter, sizeof(log_filter));
+                InputTextWithHint("##log_filter", "Filter output", log_filter, sizeof(log_filter));
 
                 SetCursorScreenPos(ImVec2(right_start_x, m_org.y + (tabstrip_h - GetFrameHeight()) * 0.5f));
                 Checkbox("Auto scroll", &auto_scroll);
@@ -1213,9 +1229,9 @@ void module::core::graphics::ui::c_ui::draw()
                 SetCursorScreenPos(ImVec2(m_org.x, m_org.y + tabstrip_h + 1.0f));
                 PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14.0f * scale, 10.0f * scale));
                 PushStyleVar(ImGuiStyleVar_ScrollbarSize, 10.0f * scale);
-                PushStyleColor(ImGuiCol_ScrollbarBg, ImVec4(0.03f, 0.03f, 0.04f, 1.0f));
-                PushStyleColor(ImGuiCol_ScrollbarGrab, ImVec4(0.24f, 0.25f, 0.29f, 1.0f));
-                PushStyleColor(ImGuiCol_ScrollbarGrabHovered, ImVec4(0.36f, 0.38f, 0.44f, 1.0f));
+                PushStyleColor(ImGuiCol_ScrollbarBg, ImVec4(0.078f, 0.078f, 0.078f, 0.0f)); // transparent track
+                PushStyleColor(ImGuiCol_ScrollbarGrab, ImVec4(0.133f, 0.133f, 0.133f, 1.0f)); // #222222
+                PushStyleColor(ImGuiCol_ScrollbarGrabHovered, ImVec4(0.2f, 0.2f, 0.2f, 1.0f)); // #333333
                 if (BeginChild("##log_scroll", ImVec2(main_w, body_h - tabstrip_h - 3.0f), false,
                                ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_AlwaysHorizontalScrollbar |
                                    ImGuiWindowFlags_AlwaysUseWindowPadding))
@@ -1300,7 +1316,7 @@ void module::core::graphics::ui::c_ui::draw()
                 PushStyleColor(ImGuiCol_FrameBgHovered, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
                 PushStyleColor(ImGuiCol_FrameBgActive, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
                 SetNextItemWidth(sidebar_w - 36.0f * scale);
-                InputTextWithHint("##exp_search", "Search scripts...", explorer_filter, sizeof(explorer_filter));
+                InputTextWithHint("##exp_search", "Search scripts", explorer_filter, sizeof(explorer_filter));
                 PopStyleColor(3);
 
                 edl->AddLine(ImVec2(e_org.x, e_org.y + tabstrip_h), ImVec2(e_org.x + sidebar_w, e_org.y + tabstrip_h),

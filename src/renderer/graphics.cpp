@@ -4,9 +4,14 @@
 #include "core/diagnostics/log.hpp"
 #include "core/scheduler/scheduler.hpp"
 #include "renderer/render_chain.hpp"
+#include "renderer/ui/fonts/indicia_logo.hpp"
+#include "renderer/ui/fonts/jetbrains_mono.hpp"
 #include "renderer/ui/ui.hpp"
 
 #include <imgui/addons/imgui_notify.h>
+#include <new>
+#include <wincodec.h>
+#pragma comment(lib, "windowscodecs.lib")
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 
@@ -65,6 +70,126 @@ bool acquire_render_device(IDXGISwapChain* swapchain, DXGI_SWAP_CHAIN_DESC& desc
 ID3D11Device* module::core::graphics::c_graphics::get_device()
 {
     return graphics->d3d11_device;
+}
+
+namespace
+{
+// Decode the embedded logo PNG with WIC and upload it as an SRV once.
+ID3D11ShaderResourceView* decode_logo_srv(ID3D11Device* device)
+{
+    if (!device)
+        return nullptr;
+
+    HRESULT co = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    const bool uninit = SUCCEEDED(co); // balance only when we actually initialised it
+
+    IWICImagingFactory* factory = nullptr;
+    IWICStream* stream = nullptr;
+    IWICBitmapDecoder* decoder = nullptr;
+    IWICBitmapFrameDecode* frame = nullptr;
+    IWICFormatConverter* converter = nullptr;
+    ID3D11Texture2D* texture = nullptr;
+    ID3D11ShaderResourceView* srv = nullptr;
+    unsigned char* pixels = nullptr;
+
+    auto cleanup = [&]()
+    {
+        if (pixels)
+            delete[] pixels;
+        if (converter)
+            converter->Release();
+        if (frame)
+            frame->Release();
+        if (decoder)
+            decoder->Release();
+        if (stream)
+            stream->Release();
+        if (factory)
+            factory->Release();
+        if (texture)
+            texture->Release();
+        if (uninit)
+            CoUninitialize();
+    };
+
+    if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory))))
+    {
+        cleanup();
+        return nullptr;
+    }
+    if (FAILED(factory->CreateStream(&stream)) ||
+        FAILED(stream->InitializeFromMemory(const_cast<BYTE*>(IndiciaLogoPng_data),
+                                            static_cast<DWORD>(IndiciaLogoPng_size))))
+    {
+        cleanup();
+        return nullptr;
+    }
+    if (FAILED(factory->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnLoad, &decoder)) ||
+        FAILED(decoder->GetFrame(0, &frame)) || FAILED(factory->CreateFormatConverter(&converter)) ||
+        FAILED(converter->Initialize(frame, GUID_WICPixelFormat32bppRGBA, WICBitmapDitherTypeNone, nullptr, 0.0,
+                                     WICBitmapPaletteTypeMedianCut)))
+    {
+        cleanup();
+        return nullptr;
+    }
+
+    UINT w = 0, h = 0;
+    converter->GetSize(&w, &h);
+    if (w == 0 || h == 0 || w > 4096 || h > 4096)
+    {
+        cleanup();
+        return nullptr;
+    }
+
+    const UINT stride = w * 4;
+    pixels = new (std::nothrow) unsigned char[stride * h];
+    if (!pixels || FAILED(converter->CopyPixels(nullptr, stride, stride * h, pixels)))
+    {
+        cleanup();
+        return nullptr;
+    }
+
+    D3D11_TEXTURE2D_DESC td{};
+    td.Width = w;
+    td.Height = h;
+    td.MipLevels = 1;
+    td.ArraySize = 1;
+    td.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    td.SampleDesc.Count = 1;
+    td.Usage = D3D11_USAGE_DEFAULT;
+    td.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+
+    D3D11_SUBRESOURCE_DATA srd{};
+    srd.pSysMem = pixels;
+    srd.SysMemPitch = stride;
+
+    if (FAILED(device->CreateTexture2D(&td, &srd, &texture)))
+    {
+        cleanup();
+        return nullptr;
+    }
+
+    D3D11_SHADER_RESOURCE_VIEW_DESC sd{};
+    sd.Format = td.Format;
+    sd.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+    sd.Texture2D.MipLevels = 1;
+    device->CreateShaderResourceView(texture, &sd, &srv);
+
+    cleanup();
+    return srv;
+}
+} // namespace
+
+void* module::core::graphics::c_graphics::get_logo_texture()
+{
+    static ID3D11ShaderResourceView* logo = nullptr;
+    static bool attempted = false;
+    if (!attempted)
+    {
+        attempted = true;
+        logo = decode_logo_srv(graphics->d3d11_device);
+    }
+    return logo;
 }
 
 void module::core::graphics::c_graphics::initialize()
@@ -191,11 +316,11 @@ bool module::core::graphics::c_graphics::initialize_imgui()
     main_cfg.PixelSnapH = true;
     main_cfg.RasterizerMultiply = 1.12f;
 
-    ImFont* ui_font = nullptr;
-    if (font_exists("C:\\Windows\\Fonts\\seguisb.ttf"))
-        ui_font = io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\seguisb.ttf", font_size, &main_cfg, ui_ranges);
-    else if (font_exists("C:\\Windows\\Fonts\\segoeui.ttf"))
-        ui_font = io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\segoeui.ttf", font_size, &main_cfg, ui_ranges);
+    // Embedded JetBrains Mono (bytes live in a static const array), to match the
+    // external WebView2 UI 1:1. FontDataOwnedByAtlas=false so ImGui never frees it.
+    main_cfg.FontDataOwnedByAtlas = false;
+    ImFont* ui_font = io.Fonts->AddFontFromMemoryTTF((void*)JetBrainsMono_Regular_data,
+                                                     (int)JetBrainsMono_Regular_size, font_size, &main_cfg, ui_ranges);
 
     if (!ui_font)
         io.Fonts->AddFontDefault();
@@ -210,23 +335,25 @@ bool module::core::graphics::c_graphics::initialize_imgui()
         io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\segmdl2.ttf", font_size, &icon_cfg, icon_ranges);
     }
 
-    if (font_exists("C:\\Windows\\Fonts\\consola.ttf"))
     {
-        ImFontConfig mono_cfg;
+        ImFontConfig mono_cfg; // Fonts[1]: editor / monospace
         mono_cfg.OversampleH = 3;
         mono_cfg.OversampleV = 2;
         mono_cfg.PixelSnapH = true;
-        io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\consola.ttf", 14.5f * dpi_scale, &mono_cfg, ui_ranges);
+        mono_cfg.FontDataOwnedByAtlas = false;
+        io.Fonts->AddFontFromMemoryTTF((void*)JetBrainsMono_Regular_data, (int)JetBrainsMono_Regular_size,
+                                       14.5f * dpi_scale, &mono_cfg, ui_ranges);
     }
 
-    if (font_exists("C:\\Windows\\Fonts\\segoeuib.ttf"))
     {
-        ImFontConfig bold_cfg;
+        ImFontConfig bold_cfg; // Fonts[2]: brand / bold
         bold_cfg.OversampleH = 3;
         bold_cfg.OversampleV = 2;
         bold_cfg.PixelSnapH = true;
         bold_cfg.RasterizerMultiply = 1.15f;
-        io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\segoeuib.ttf", 16.0f * dpi_scale, &bold_cfg, ui_ranges);
+        bold_cfg.FontDataOwnedByAtlas = false;
+        io.Fonts->AddFontFromMemoryTTF((void*)JetBrainsMono_SemiBold_data, (int)JetBrainsMono_SemiBold_size,
+                                       16.0f * dpi_scale, &bold_cfg, ui_ranges);
     }
 
     io.Fonts->Build();
@@ -368,6 +495,20 @@ HRESULT WINAPI module::core::graphics::c_graphics::hk_present(IDXGISwapChain* sw
         {
             graphics->d3d11_device->CreateRenderTargetView(bb, nullptr, &graphics->d3d11_rendertargetview);
             bb->Release();
+        }
+    }
+
+    // Keep our WndProc at the head of the chain. Roblox / anti-tamper can restore
+    // its own window procedure, which drops ImGui out of input capture: the panel
+    // then still shows hover (the backend polls the cursor) but clicks, drags and
+    // keystrokes fall straight through to the game. Re-assert the hook every frame.
+    if (graphics->window_handle)
+    {
+        WNDPROC current = reinterpret_cast<WNDPROC>(GetWindowLongPtrW(graphics->window_handle, GWLP_WNDPROC));
+        if (current && current != &hk_wndproc)
+        {
+            graphics->org_window_proc = current;
+            SetWindowLongPtrW(graphics->window_handle, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&hk_wndproc));
         }
     }
 

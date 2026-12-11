@@ -183,13 +183,30 @@ inline void start()
                    });
 }
 
+// The reliable anti-idle: connect LocalPlayer.Idled (Roblox fires it right before
+// the ~20-minute inactivity kick) and simulate a controller click through
+// VirtualUser, which resets the idle timer. This counts as real activity where
+// periodic VirtualInputManager key presses no longer do.
+inline const char* kIdledConnect =
+    "pcall(function() local g = getgenv() "
+    "if g.__indicia_afk then pcall(function() g.__indicia_afk:Disconnect() end) g.__indicia_afk = nil end "
+    "local Players = game:GetService('Players') local VirtualUser = game:GetService('VirtualUser') "
+    "local lp = Players.LocalPlayer "
+    "if lp then g.__indicia_afk = lp.Idled:Connect(function() "
+    "pcall(function() VirtualUser:CaptureController() VirtualUser:ClickButton2(Vector2.new()) end) end) end end)";
+
+inline const char* kIdledDisconnect =
+    "pcall(function() local g = getgenv() "
+    "if g.__indicia_afk then pcall(function() g.__indicia_afk:Disconnect() end) g.__indicia_afk = nil end end)";
+
 inline void set_enabled(bool on)
 {
     if (on)
         start();
     enabled.store(on);
+    queue_lua(on ? kIdledConnect : kIdledDisconnect);
     if (on)
-        LOGF("AntiAFK", "enabled - %s every %ds", mode_name(mode.load()), interval.load());
+        LOGF("AntiAFK", "enabled - Idled+VirtualUser keep-alive");
     else
         LOGF("AntiAFK", "disabled");
 }

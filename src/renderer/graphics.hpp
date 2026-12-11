@@ -53,6 +53,11 @@ struct c_graphics
     }
     static ID3D11Device* get_device();
 
+    // Lazily decodes the embedded Indicia logo PNG into a D3D11 shader-resource
+    // view (ImTextureID) for the title bar. Returns nullptr if decoding fails,
+    // in which case the UI falls back to the vector mark.
+    static void* get_logo_texture();
+
     template <typename T> void safe_release(T*& ptr)
     {
         if (ptr)
