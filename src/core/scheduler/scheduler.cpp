@@ -1,5 +1,7 @@
 #include "core/scheduler/scheduler.hpp"
 
+#include "core/security/protect.hpp"
+
 #include "client/env/env.hpp"
 #include "client/env/libs/actor/actor.hpp"
 #include "client/env/libs/closures/closures.hpp"
@@ -336,6 +338,16 @@ static bool IsGameLoaded(uintptr_t Datamodel)
 // scripts cost N frames before the last one even loaded.
 static void DrainExecutionQueue(lua_State* L)
 {
+    // Gate: without a valid server-signed session the queue is dropped unrun.
+    // No-op while enforcement is off (see security::kEnforce).
+    if (!indicia::security::execution_allowed())
+    {
+        std::lock_guard<std::mutex> lock(Shared::ExecutionRequestsMutex);
+        Shared::ExecutionRequests.clear();
+        Shared::CompiledExecutionRequests.clear();
+        return;
+    }
+
     std::vector<std::string> PendingSource;
     std::vector<std::string> PendingBytecode;
     {

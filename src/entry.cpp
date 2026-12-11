@@ -5,6 +5,7 @@
 #include "core/globals.hpp"
 #include "core/module_info.hpp"
 #include "core/scheduler/scheduler.hpp"
+#include "core/security/protect.hpp"
 #include "core/updater/updater.hpp"
 #include "handler/tp_handler.hpp"
 #include "renderer/anti_afk.hpp"
@@ -43,6 +44,11 @@ void MainThread(HMODULE hModule)
     LOGF("Module", "Execution diagnostics build started; pid=%lu", GetCurrentProcessId());
 #endif
     Updater::StartBackgroundCheck();
+
+    // Protection watchdog: validates the server-signed HWID-bound token and runs
+    // anti-debug checks. Enforcement is off until the server issues real tokens.
+    indicia::security::start();
+
     char appdata[MAX_PATH] = {};
     if (GetEnvironmentVariableA(("APPDATA"), appdata, MAX_PATH) && appdata[0] != '\0')
         Shared::workspace_folder =
