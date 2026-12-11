@@ -20,6 +20,8 @@
 //   payload(60) = magic "IND1"(4) | hwid(32) | expiry_unix_i64_LE(8) | nonce(16)
 //   signature(64) = ECDSA P-256 (r||s) over sha256(payload)
 
+#include "core/roblox/security/xorstr.hpp"
+
 #include <windows.h>
 
 #include <bcrypt.h>
@@ -139,12 +141,13 @@ inline std::array<uint8_t, 32> hwid_raw()
     std::string s;
     {
         HKEY k = nullptr;
-        if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Cryptography", 0, KEY_READ | KEY_WOW64_64KEY, &k) ==
-            ERROR_SUCCESS)
+        if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, XORSTR("SOFTWARE\\Microsoft\\Cryptography"), 0,
+                          KEY_READ | KEY_WOW64_64KEY, &k) == ERROR_SUCCESS)
         {
             char b[128] = {};
             DWORD sz = sizeof(b), type = 0;
-            if (RegQueryValueExA(k, "MachineGuid", nullptr, &type, reinterpret_cast<LPBYTE>(b), &sz) == ERROR_SUCCESS &&
+            if (RegQueryValueExA(k, XORSTR("MachineGuid"), nullptr, &type, reinterpret_cast<LPBYTE>(b), &sz) ==
+                    ERROR_SUCCESS &&
                 type == REG_SZ)
                 s.append(b, sz ? sz - 1 : 0);
             RegCloseKey(k);
@@ -152,7 +155,7 @@ inline std::array<uint8_t, 32> hwid_raw()
     }
     {
         DWORD serial = 0;
-        GetVolumeInformationA("C:\\", nullptr, 0, &serial, nullptr, nullptr, nullptr, 0);
+        GetVolumeInformationA(XORSTR("C:\\"), nullptr, 0, &serial, nullptr, nullptr, nullptr, 0);
         s += "|";
         s += std::to_string(serial);
     }
@@ -165,7 +168,7 @@ inline std::array<uint8_t, 32> hwid_raw()
             s.append(n, nl);
         }
     }
-    s += "|indicia-hwid-v1";
+    s += XORSTR("|indicia-hwid-v1");
     return sha256(s.data(), s.size());
 }
 
@@ -192,10 +195,13 @@ inline bool debugger_present()
 
 inline bool cracking_tool_running()
 {
-    static const wchar_t* kBad[] = {L"x64dbg.exe",      L"x32dbg.exe",   L"ollydbg.exe",    L"ida.exe",
-                                    L"ida64.exe",       L"idaq.exe",     L"idaq64.exe",     L"cheatengine-x86_64.exe",
-                                    L"cheatengine.exe", L"dnspy.exe",    L"httpdebugger.exe", L"fiddler.exe",
-                                    L"wireshark.exe",   L"ghidra.exe",   L"scylla_x64.exe", L"reclass.exe"};
+    // Names kept XOR-encrypted in the image; decrypted transiently into locals.
+    const std::string bad[] = {XORSTR("x64dbg.exe"),         XORSTR("x32dbg.exe"),   XORSTR("ollydbg.exe"),
+                               XORSTR("ida.exe"),            XORSTR("ida64.exe"),    XORSTR("idaq.exe"),
+                               XORSTR("idaq64.exe"),         XORSTR("cheatengine-x86_64.exe"),
+                               XORSTR("cheatengine.exe"),    XORSTR("dnspy.exe"),    XORSTR("httpdebugger.exe"),
+                               XORSTR("fiddler.exe"),        XORSTR("wireshark.exe"), XORSTR("ghidra.exe"),
+                               XORSTR("scylla_x64.exe"),     XORSTR("reclass.exe")};
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snap == INVALID_HANDLE_VALUE)
         return false;
@@ -206,9 +212,11 @@ inline bool cracking_tool_running()
     {
         do
         {
-            for (const wchar_t* bad : kBad)
+            char name[MAX_PATH] = {};
+            WideCharToMultiByte(CP_ACP, 0, pe.szExeFile, -1, name, sizeof(name), nullptr, nullptr);
+            for (const std::string& b : bad)
             {
-                if (_wcsicmp(pe.szExeFile, bad) == 0)
+                if (_stricmp(name, b.c_str()) == 0)
                 {
                     found = true;
                     break;
@@ -224,9 +232,9 @@ inline bool cracking_tool_running()
 inline std::string token_path()
 {
     char la[MAX_PATH] = {};
-    if (GetEnvironmentVariableA("LOCALAPPDATA", la, MAX_PATH) == 0 || la[0] == '\0')
+    if (GetEnvironmentVariableA(XORSTR("LOCALAPPDATA"), la, MAX_PATH) == 0 || la[0] == '\0')
         return {};
-    return std::string(la) + "\\Indicia\\auth.token";
+    return std::string(la) + XORSTR("\\Indicia\\auth.token");
 }
 
 inline std::string read_file(const std::string& path)
@@ -251,7 +259,7 @@ inline bool verify_token()
         return false;
     const uint8_t* payload = raw.data();
     const uint8_t* sig = raw.data() + 60;
-    if (std::memcmp(payload, "IND1", 4) != 0)
+    if (std::memcmp(payload, XORSTR("IND1"), 4) != 0)
         return false;
 
     const auto digest = sha256(payload, 60);
