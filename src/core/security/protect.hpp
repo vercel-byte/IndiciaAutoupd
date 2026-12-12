@@ -43,11 +43,13 @@ namespace indicia::security
 {
 // ---- flags -----------------------------------------------------------------
 // Turn these on once the server side is live (ideally via a build define).
-inline std::atomic<bool> kEnforce{false};       // block execution without a valid token
+inline std::atomic<bool> kEnforce{false};        // block execution without a valid token
 inline std::atomic<bool> kAntiDebugBlock{false}; // treat a detected debugger as invalid
+inline std::atomic<bool> kTamperBlock{false};    // treat detected code tampering as invalid
 
 inline std::atomic<bool> g_session_ok{false};
 inline std::atomic<bool> g_debugger_seen{false};
+inline std::atomic<bool> g_tampered{false};
 
 // ---- baked server public key -----------------------------------------------
 // ECDSA P-256 public key as raw X(32) || Y(32). The matching private key lives
@@ -232,6 +234,98 @@ inline bool cracking_tool_running()
     return found;
 }
 
+// ---- anti-tamper (self-integrity) ------------------------------------------
+} // namespace indicia::security
+extern "C" IMAGE_DOS_HEADER __ImageBase; // linker-provided base of this module
+namespace indicia::security
+{
+// Locate this module's own .text section in memory (post-relocation).
+inline bool own_text(const uint8_t*& out, size_t& size)
+{
+    auto* base = reinterpret_cast<uint8_t*>(&__ImageBase);
+    auto* dos = reinterpret_cast<IMAGE_DOS_HEADER*>(base);
+    if (dos->e_magic != IMAGE_DOS_SIGNATURE)
+        return false;
+    auto* nt = reinterpret_cast<IMAGE_NT_HEADERS*>(base + dos->e_lfanew);
+    if (nt->Signature != IMAGE_NT_SIGNATURE)
+        return false;
+    auto* sec = IMAGE_FIRST_SECTION(nt);
+    for (WORD i = 0; i < nt->FileHeader.NumberOfSections; ++i, ++sec)
+    {
+        if (std::memcmp(sec->Name, ".text", 5) == 0)
+        {
+            out = base + sec->VirtualAddress;
+            size = sec->Misc.VirtualSize;
+            return true;
+        }
+    }
+    return false;
+}
+
+// Hash of our own code region; a runtime patch/hook changes it.
+inline std::array<uint8_t, 32> text_hash()
+{
+    const uint8_t* t = nullptr;
+    size_t n = 0;
+    if (!own_text(t, n) || n == 0)
+        return {};
+    return sha256(t, n);
+}
+
+// SHA-256 of our own DLL file on disk, as hex — for server-side binary attestation
+// (the server only issues a token when this matches the real release hash).
+inline std::string self_file_hash_hex()
+{
+    HMODULE self = nullptr;
+    wchar_t path[MAX_PATH] = {};
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            reinterpret_cast<LPCWSTR>(&__ImageBase), &self) ||
+        GetModuleFileNameW(self, path, MAX_PATH) == 0)
+        return {};
+    HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
+                           FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE)
+        return {};
+    BCRYPT_ALG_HANDLE alg = nullptr;
+    BCRYPT_HASH_HANDLE h = nullptr;
+    std::string hex;
+    if (BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0) == 0)
+    {
+        if (BCryptCreateHash(alg, &h, nullptr, 0, nullptr, 0, 0) == 0)
+        {
+            unsigned char buf[65536];
+            DWORD got = 0;
+            while (ReadFile(f, buf, sizeof(buf), &got, nullptr) && got)
+                BCryptHashData(h, buf, got, 0);
+            unsigned char digest[32] = {};
+            if (BCryptFinishHash(h, digest, 32, 0) == 0)
+            {
+                static const char* k = "0123456789abcdef";
+                for (unsigned char b : digest)
+                {
+                    hex.push_back(k[(b >> 4) & 0xF]);
+                    hex.push_back(k[b & 0xF]);
+                }
+            }
+            BCryptDestroyHash(h);
+        }
+        BCryptCloseAlgorithmProvider(alg, 0);
+    }
+    CloseHandle(f);
+    return hex;
+}
+
+inline std::array<uint8_t, 32>& text_baseline()
+{
+    static std::array<uint8_t, 32> baseline{};
+    return baseline;
+}
+inline std::atomic<bool>& have_baseline()
+{
+    static std::atomic<bool> b{false};
+    return b;
+}
+
 // ---- token verification ----------------------------------------------------
 inline std::string token_path()
 {
@@ -293,10 +387,26 @@ inline bool execution_allowed()
 inline void refresh()
 {
     bool ok = verify_token();
+
     const bool dbg = debugger_present() || cracking_tool_running();
     g_debugger_seen.store(dbg, std::memory_order_relaxed);
     if (dbg && kAntiDebugBlock.load(std::memory_order_relaxed))
         ok = false;
+
+    // Self-integrity: baseline our code once (early), then flag any later change.
+    const auto cur = text_hash();
+    if (!have_baseline().load(std::memory_order_acquire))
+    {
+        text_baseline() = cur;
+        have_baseline().store(true, std::memory_order_release);
+    }
+    else if (cur != text_baseline())
+    {
+        g_tampered.store(true, std::memory_order_relaxed);
+    }
+    if (g_tampered.load(std::memory_order_relaxed) && kTamperBlock.load(std::memory_order_relaxed))
+        ok = false;
+
     g_session_ok.store(ok, std::memory_order_relaxed);
 }
 
@@ -306,6 +416,9 @@ inline void start()
     std::call_once(once,
                    []()
                    {
+                       // Capture the code baseline immediately, before anything can patch it.
+                       text_baseline() = text_hash();
+                       have_baseline().store(true, std::memory_order_release);
                        std::thread(
                            []()
                            {
